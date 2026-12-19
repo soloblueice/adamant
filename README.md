@@ -1,25 +1,45 @@
-# Adamant — Zero-Dependency Pure C11 Post-Quantum Cryptography Core
+# Adamant
 
-**Adamant** (built as `libadamant.a`) is a clean, standalone ISO C11 implementation of NIST Post-Quantum Cryptography standards with zero third-party cryptographic dependencies.
+**Zero-Dependency Pure C11 Post-Quantum Cryptography Library**
+
+[![Standard](https://img.shields.io/badge/C-ISO%20C11-blue.svg)](#build-test--run-demos)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#features)
+
+**Adamant** (`libadamant.a`) is a standalone, modular ISO C11 implementation of NIST Post-Quantum Cryptography (PQC) standards and stateful Hash-Based Signatures (HBS), built with **zero third-party cryptographic dependencies**. It targets both server/desktop integration and resource-constrained embedded / HSM environments.
+
+---
+
+## Supported Algorithms & Standards
+
+| Family | Standard | Parameter Sets | Status | Header |
+|---|---|---|---|---|
+| **ML-KEM** | NIST FIPS 203 | `ML-KEM-512`, `768`, `1024` | KeyGen / Encaps / Decaps + FO implicit rejection + KAT + trace | [`pqc_mlkem.h`](include/pqc_mlkem.h) |
+| **ML-DSA** | NIST FIPS 204 | `ML-DSA-44`, `65`, `87` | KeyGen / Sign (hedged & det.) / Verify + pure context `ctx` | [`pqc_mldsa.h`](include/pqc_mldsa.h) |
+| **FN-DSA** | NIST FIPS 206 (Falcon) | `FN-DSA-512`, `1024` | Wire encoding, `HashToPoint`, Golomb-Rice codec, **exact L2 verify** *(KeyGen/Sign roadmap)* | [`pqc_fndsa.h`](include/pqc_fndsa.h) |
+| **LMS / HSS** | RFC 8554 / RFC 9858 / SP 800-208 | `H` up to `20` (override `25`), HSS `L = 2..8`, 4 hashes (`M24`/`M32`) | Full KeyGen / Sign / Verify + BDS + NVSRAM hook + FRNG reseed | [`pqc_hbs.h`](include/pqc_hbs.h) |
+| **XMSS / XMSS^MT** | RFC 8391 / NIST SP 800-208 | `H` up to `20` (single) / `60` (multi, `d = 2..12`), all 7 hashes | Full KeyGen / Sign / Verify + BDS + NVSRAM hook + FRNG reseed | [`pqc_hbs.h`](include/pqc_hbs.h) |
+| **Hashes / XOF** | FIPS 180-4 / FIPS 202 | `SHA-256`, `SHA-512`, `SHA3-256/512`, `SHAKE128/256` | Streaming & one-shot APIs | [`pqc_common.h`](include/pqc_common.h) |
+
+---
 
 ## Features
 
-- **Common Primitives (`src/common/`)**
-  - Compiler-barrier memory zeroization (`pqc_zeroize`) and OS CSPRNG (`pqc_randombytes`)
-  - FIPS 180-4: `SHA-256`, `SHA-512` (streaming & one-shot)
-  - FIPS 202: `SHA3-256`, `SHA3-512`, `SHAKE128`, `SHAKE256`
-- **FIPS 203 ML-KEM (`src/mlkem/`)**
-  - `ML-KEM-512`, `ML-KEM-768`, `ML-KEM-1024`
-  - Randomized production APIs, deterministic KAT APIs, modulus check (`PQC_ERR_INVALID_KEY`), constant-time Fujisaki-Okamoto implicit rejection, and white-box pedagogical trace
-- **Stateful Hash-Based Signatures + BDS (`src/hbs/`)**
-  - `LMS` & `HSS` (RFC 8554 / RFC 9858 / NIST SP 800-208)
-  - `XMSS` & `XMSS^MT` (RFC 8391 / NIST SP 800-208, all 7 hash families, total height up to `H = 60`)
-  - Generic O(h) Buchmann-Dahmen-Schneider (BDS) tree-traversal acceleration
-  - Write-ahead NVSRAM/Flash persistence hook (`pqc_hbs_set_persist_hook`) with fail-closed zeroization on write failure
-  - Portable big-endian v2 binary private-key + full BDS serialization with trailing 32-byte SHA-256 integrity tag
-  - Optional independent per-subtree FRNG/TRNG reseeding (`PQC_HBS_RESEED_FRESH`) via `pqc_hbs_init_with_opts()` and `pqc_hbs_set_reseed_policy()`
-- **Granular Error Reporting**
-  - 25 categorized `PQC_ERR_*` status codes and `pqc_strerror(int err)`
+- **Pure C11, Zero External Crypto Dependencies** — compiles cleanly under `-std=c11 -O2 -Wall -Wextra -Werror` on Linux, macOS, and Windows (MinGW).
+- **Modular Header Design** — include only what you need (`pqc_mlkem.h`, `pqc_mldsa.h`, `pqc_fndsa.h`, `pqc_hbs.h`, `pqc_common.h`), or use the umbrella [`adamant.h`](include/adamant.h) (backward-compatible [`pqccore.h`](include/pqccore.h) also included).
+- **Compile-Time Resource Profiles** — switch between `FULL`, `MIN_CODE`, `MIN_SRAM`, and `SPEED` presets in [`pqc_config.h`](include/pqc_config.h), automatically validated by [`pqc_check_config.h`](include/pqc_check_config.h).
+- **Production-Oriented Stateful HBS Engineering**:
+  - Generic **O(h) BDS** tree-traversal acceleration across LMS, HSS, XMSS, and XMSS^MT (100% bit-exact with naive Merkle reconstruction).
+  - **Decoupled `(hash_base, n_bytes)` selection** (`M24`, `M32`, `M64`) via `pqc_hbs_resolve_hash()`, `pqc_hbs_init_by_hash_m()`, and `pqc_hbs_init_opts_t`.
+  - **Write-ahead NVSRAM/Flash persistence hook** (NIST SP 800-208 Section 6.2): serializes updated `q`, per-layer seeds, and full multi-layer BDS state with a trailing 32-byte SHA-256 integrity tag *strictly before* releasing each OTS signature; fails closed and zeroizes `sig` on write error.
+  - **Optional independent FRNG/TRNG subtree reseeding** (`PQC_HBS_RESEED_FRESH`): rotates to a fresh independent seed (and tree ID `I` for HSS) on every subtree rollover while staying 100% compatible with standard RFC 8554 / RFC 8391 verification.
+- **Granular Error Reporting** — 28 categorized `PQC_ERR_*` status codes with `pqc_strerror(int err)`.
+- **Verified Against Official Standards**:
+  - NIST FIPS 180-4 & FIPS 202 vectors
+  - Cross-verified ML-KEM-768 / 1024 against Go's standard `crypto/mlkem`
+  - **13 offline official NIST `ACVP-Server` LMS vectors** (`LMS-keyGen-1.0` + `LMS-sigVer-SP800-208`)
+
+---
 
 ## Directory Structure
 
@@ -28,22 +48,28 @@ adamant/
 ├── include/
 │   ├── adamant.h                   # Primary umbrella header
 │   ├── pqc_config.h                # Resource profiles & feature toggles
-│   ├── pqc_check_config.h          # Compile-time checks & RFC/SP 800-208 spec bounds
+│   ├── pqc_check_config.h          # Compile-time checks & RFC / SP 800-208 spec limits
 │   ├── pqc_common.h                # Error codes, pqc_strerror, zeroize, CSPRNG, hashes
 │   ├── pqc_mlkem.h                 # FIPS 203 ML-KEM-512 / 768 / 1024 API
-│   ├── pqc_hbs.h                   # Stateful HBS (LMS/HSS/XMSS/XMSS^MT), BDS, persist & FRNG
+│   ├── pqc_mldsa.h                 # FIPS 204 ML-DSA-44 / 65 / 87 API
+│   ├── pqc_fndsa.h                 # FIPS 206 FN-DSA-512 / 1024 API
+│   ├── pqc_hbs.h                   # LMS / HSS / XMSS / XMSS^MT + BDS + persist + FRNG
 │   └── pqccore.h                   # Backward-compatible forwarding header
 ├── src/
-│   ├── common/                     # Zeroize, CSPRNG, SHA-256, SHA-512, FIPS 202
-│   ├── mlkem/                      # FIPS 203 ML-KEM (512/768/1024)
-│   └── hbs/                        # LMS, HSS, XMSS, XMSS^MT, BDS, persistence
+│   ├── common/                     # zeroize, randombytes, sha256, sha512, fips202
+│   ├── mlkem/                      # FIPS 203 ML-KEM
+│   ├── mldsa/                      # FIPS 204 ML-DSA
+│   ├── fndsa/                      # FIPS 206 FN-DSA
+│   └── hbs/                        # BDS, LM-OTS/LMS, XMSS/XMSS^MT, API, v2 persistence
 ├── tests/
-│   ├── test_pqccore.c              # Core KAT, BDS, power-loss, FRNG & error tests
-│   ├── test_hbs_matrix.c           # Streaming hash, ML-KEM KAT, M24/M32 & 7-hash matrix tests
+│   ├── test_pqccore.c              # Core hashes, ML-KEM, HBS, power-loss, FRNG & errors
+│   ├── test_hbs_matrix.c           # Streaming hashes, KATs, M24/M32, spec bounds, 7-hash matrix
 │   ├── test_acvp_lms.c             # Official NIST ACVP-Server LMS verification (13 vectors)
-│   └── acvp_lms_vectors.h          # Offline ACVP-Server LMS-keyGen-1.0 & sigVer-SP800-208
+│   ├── acvp_lms_vectors.h          # Offline ACVP-Server LMS-keyGen-1.0 & sigVer-SP800-208
+│   ├── test_mldsa.c                # Standalone FIPS 204 ML-DSA-44 / 65 / 87 tests
+│   └── test_fndsa.c                # Standalone FIPS 206 FN-DSA-512 / 1024 tests
 ├── examples/
-│   ├── demo_mlkem.c                # ML-KEM key exchange, FO rejection & KAT demo
+│   ├── demo_mlkem.c                # ML-KEM key exchange, FO implicit rejection & KAT demo
 │   ├── demo_hbs_bds.c              # LMS BDS speedup & XMSS^MT H=60 rollover demo
 │   └── demo_hbs_nvsram_frng.c      # Embedded HSM A/B NVSRAM + FRNG reseed demo
 ├── Makefile
@@ -52,21 +78,22 @@ adamant/
 └── README.md
 ```
 
+---
+
 ## Resource-Optimization Profiles (`pqc_config.h`)
 
-Select a profile via `-DPQC_PROFILE=<id>` or override individual macros (`PQC_ENABLE_MLKEM`, `PQC_ENABLE_SHA512`, `PQC_ENABLE_FIPS202`, `PQC_ENABLE_HBS_PERSIST`, `PQC_ENABLE_HBS_TRACE`, `PQC_HBS_N`, `PQC_HBS_MAX_H`, `PQC_HBS_MAX_LAYERS`, `PQC_HBS_MAX_K`):
+Select a profile via `-DPQC_PROFILE=<id>` or override individual toggles (`PQC_ENABLE_MLKEM`, `PQC_ENABLE_MLDSA`, `PQC_ENABLE_FNDSA`, `PQC_ENABLE_HBS`, `PQC_ENABLE_HBS_PERSIST`, `PQC_ENABLE_HBS_TRACE`, `PQC_ENABLE_SHA512`, `PQC_ENABLE_FIPS202`, `PQC_HBS_N`, `PQC_HBS_MAX_H`, `PQC_HBS_MAX_LAYERS`, `PQC_HBS_MAX_K`):
 
-| Profile | Value | `libadamant.a` | `pqc_hbs_ctx_t` | `pqc_hbs_sig_t` | `pqc_bds_state_t` | Purpose |
-|---|---:|---:|---:|---:|---:|---|
-| `PQC_PROFILE_FULL` | `0` | 108,756 B | 185,664 B | 124,264 B | 5,736 B | Default: all 7 hashes, H≤60, traces |
-| `PQC_PROFILE_MIN_CODE` | `1` | **86,786 B** | 70,752 B | 35,688 B | 3,048 B | Minimum Flash/ROM (drops SHA-512 & traces) |
-| `PQC_PROFILE_MIN_SRAM` | `2` | **86,690 B** | **19,392 B** | **12,776 B** | **2,160 B** | Minimum SRAM for MCUs (~9.6× smaller) |
-| `PQC_PROFILE_SPEED` | `3` | 108,756 B | 185,664 B | 124,264 B | 5,736 B | Full features + BDS retain cache `k=4` |
+| Profile | Value | `libadamant.a` (core) | `pqc_hbs_ctx_t` | `pqc_hbs_sig_t` | Target Use Case |
+|---|---:|---:|---:|---:|---|
+| `PQC_PROFILE_FULL` | `0` | ~109 KB | ~186 KB | ~124 KB | Default: all features, 7 hashes, H≤60 |
+| `PQC_PROFILE_MIN_CODE` | `1` | **~87 KB** | ~71 KB | ~36 KB | Minimum Flash/ROM (drops SHA-512 & traces) |
+| `PQC_PROFILE_MIN_SRAM` | `2` | **~87 KB** | **~19 KB** | **~13 KB** | Constrained MCUs (`N=32, h≤10, d≤4, k≤2`) |
+| `PQC_PROFILE_SPEED` | `3` | ~109 KB | ~186 KB | ~124 KB | Full features + max BDS retain cache (`k=4`) |
 
-```bash
-# Example: compile for a resource-constrained Cortex-M MCU
-make CFLAGS="-std=c11 -O2 -Wall -Wextra -Werror -DPQC_PROFILE=2 -Iinclude"
-```
+*(Core sizes measured on `common + mlkem + hbs` with `-std=c11 -O2`; disable unused modules to reduce further.)*
+
+---
 
 ## Build, Test & Run Demos
 
@@ -76,10 +103,10 @@ make CFLAGS="-std=c11 -O2 -Wall -Wextra -Werror -DPQC_PROFILE=2 -Iinclude"
 # Build static library libadamant.a
 make
 
-# Build and run all unit & integration tests
+# Build and run all 5 test suites (core, matrix, ACVP LMS, ML-DSA, FN-DSA)
 make test
 
-# Build and run all standalone example demos
+# Build and run all 3 standalone demos
 make run-examples
 
 # Run everything (tests + demos)
@@ -99,12 +126,80 @@ ctest --test-dir build --output-on-failure
 - **Linux / macOS**: `cc -std=c11 app.c -Iinclude libadamant.a -o app`
 - **Windows MinGW**: `gcc -std=c11 app.c -Iinclude libadamant.a -ladvapi32 -o app.exe`
 
+---
+
+## Quick Start
+
+### 1. ML-KEM-768 Key Exchange (FIPS 203)
+
+```c
+#include "pqc_mlkem.h"
+
+uint8_t pk[PQC_MLKEM768_PK_BYTES], sk[PQC_MLKEM768_SK_BYTES];
+uint8_t ct[PQC_MLKEM768_CT_BYTES], ss_enc[32], ss_dec[32];
+
+if (pqc_mlkem_keygen(PQC_MLKEM_768, pk, sk) == PQC_OK &&
+    pqc_mlkem_encaps(PQC_MLKEM_768, ct, ss_enc, pk) == PQC_OK &&
+    pqc_mlkem_decaps(PQC_MLKEM_768, ss_dec, ct, sk) == PQC_OK) {
+    /* ss_enc == ss_dec (tampered ct returns PQC_OK with implicit-rejection key) */
+}
+pqc_zeroize(sk, sizeof(sk));
+```
+
+### 2. ML-DSA-65 Pure Signature (FIPS 204)
+
+```c
+#include "pqc_mldsa.h"
+
+uint8_t pk[PQC_MLDSA65_PK_BYTES], sk[PQC_MLDSA65_SK_BYTES], sig[PQC_MLDSA65_SIG_BYTES];
+size_t sig_len = 0;
+
+if (pqc_mldsa_keygen(PQC_MLDSA_65, pk, sk) == PQC_OK &&
+    pqc_mldsa_sign(PQC_MLDSA_65, sig, &sig_len, msg, msg_len, NULL, 0, sk) == PQC_OK) {
+    int ok = (pqc_mldsa_verify(PQC_MLDSA_65, sig, sig_len, msg, msg_len, NULL, 0, pk) == PQC_OK);
+}
+pqc_zeroize(sk, sizeof(sk));
+```
+
+### 3. XMSS^MT 20/4 with FRNG Reseeding & NVSRAM Persistence
+
+```c
+#include "pqc_hbs.h"
+
+pqc_hbs_ctx_t *ctx = calloc(1, sizeof(*ctx));
+pqc_hbs_sig_t *sig = calloc(1, sizeof(*sig));
+pqc_hbs_init_opts_t opts = {
+    .scheme           = PQC_HBS_XMSSMT,
+    .hash_base        = PQC_HBS_BASE_SHA256,
+    .n_bytes          = 32, /* 24 for M24, 32 for M32 */
+    .h = 5, .levels = 4, .bds_k = 1,
+    .reseed_mode      = PQC_HBS_RESEED_FRESH,
+    .rng_hook         = my_hw_frng,   .rng_user_ctx     = &frng_dev,
+    .persist_hook     = my_nvsram_wr, .persist_user_ctx = &nvsram_dev
+};
+if (pqc_hbs_init_with_opts(ctx, &opts) == PQC_OK &&
+    pqc_hbs_sign(ctx, msg, msg_len, 0, sig, NULL) == PQC_OK) {
+    int ok = (pqc_hbs_verify(ctx->root, ctx->pub_seed, msg, msg_len, sig, NULL) == PQC_OK);
+}
+pqc_zeroize(ctx, sizeof(*ctx));
+free(sig);
+free(ctx);
+```
+
+---
+
 ## Security & Integration Notes
 
-1. **Heap-allocate HBS structs**: `pqc_hbs_ctx_t`, `pqc_hbs_sig_t`, and `pqc_bds_step_trace_t` are ~100–250 KB each due to 12-layer hyper-tree and 64-byte hash support. Always allocate them with `calloc()`.
-2. **Never reuse HBS state**: Register an atomic non-volatile persistence hook before signing so `q` and full BDS state are committed strictly before releasing each OTS signature (NIST SP 800-208 Section 6.2).
-3. **Zeroize secrets**: Call `pqc_zeroize()` on secret keys, seeds, and `pqc_hbs_ctx_t` before freeing.
-4. **Educational / reference scope**: While cross-verified against NIST vectors and Go's standard `crypto/mlkem`, audit and harden side-channel countermeasures (fault injection, EM/power analysis, hardware TRNG) before deploying in high-assurance production HSMs.
+1. **Heap-allocate HBS structs** — always use `calloc()` for `pqc_hbs_ctx_t`, `pqc_hbs_sig_t`, and `pqc_bds_step_trace_t` to avoid stack overflow on constrained threads.
+2. **Never reuse HBS state** — register an atomic non-volatile persistence hook (`pqc_hbs_set_persist_hook` / `pqc_hbs_init_with_opts`) before signing so `q` and full BDS state are committed prior to releasing each OTS signature.
+3. **Zeroize secret material** — call `pqc_zeroize()` on secret keys, seeds, and `pqc_hbs_ctx_t` before freeing.
+4. **Scope & hardening** — Adamant is a clean reference / educational implementation with standard verification tests. Before deploying in high-assurance production HSMs, complete independent cryptographic audit, constant-time/SCA hardening (power/EM/fault injection), and platform TRNG certification.
+
+## Roadmap
+
+- Full FIPS 206 `FN-DSA` NTRU KeyGen and FFT Gaussian sampler (`Sign`).
+- Additional official ACVP KAT suites for `ML-KEM`, `ML-DSA`, and `XMSS`.
+- GitHub Actions CI matrix (Linux GCC/Clang, macOS, Windows MinGW, CMake & Make).
 
 ## License
 
