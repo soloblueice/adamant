@@ -1,0 +1,27 @@
+# Build artifacts
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.out
+build/
+cmake-build-*/
+
+# Compiled test & example binaries (POSIX)
+tests/test_pqccore
+tests/test_hbs_matrix
+tests/test_acvp_lms
+tests/test_mldsa
+tests/test_fndsa
+examples/demo_mlkem
+examples/demo_hbs_bds
+examples/demo_hbs_nvsram_frng
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
