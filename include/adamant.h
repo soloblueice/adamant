@@ -28,6 +28,18 @@
 #include "pqc_fndsa.h"
 #endif
 
+#if PQC_ENABLE_AIGIS
+#include "pqc_aigis.h"
+#endif
+
+#if PQC_ENABLE_LAC
+#include "pqc_lac.h"
+#endif
+
+#if PQC_ENABLE_SCLOUDPLUS
+#include "pqc_scloudplus.h"
+#endif
+
 #if PQC_ENABLE_HBS
 #include "pqc_hbs.h"
 #endif

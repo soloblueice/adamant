@@ -53,6 +53,18 @@
 #define PQC_ENABLE_FNDSA 1      /**< FIPS 206 FN-DSA-512 / 1024 (requires PQC_ENABLE_FIPS202=1). */
 #endif
 
+#ifndef PQC_ENABLE_AIGIS
+#define PQC_ENABLE_AIGIS 1      /**< Aigis-Enc (experimental Module-LWE KEM). */
+#endif
+
+#ifndef PQC_ENABLE_LAC
+#define PQC_ENABLE_LAC 1        /**< LAC-128 / 256 (experimental Ring-LWE KEM, q=251). */
+#endif
+
+#ifndef PQC_ENABLE_SCLOUDPLUS
+#define PQC_ENABLE_SCLOUDPLUS 1 /**< SCloud+ (experimental unstructured LWE KEM, q=4096). */
+#endif
+
 #ifndef PQC_ENABLE_HBS
 #define PQC_ENABLE_HBS 1
 #endif

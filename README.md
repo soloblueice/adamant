@@ -5,8 +5,12 @@
 [![Standard](https://img.shields.io/badge/C-ISO%20C11-blue.svg)](#build-test--run-demos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#features)
+[![CI](https://github.com/ZaixingLaw/adamant/actions/workflows/ci.yml/badge.svg)](https://github.com/ZaixingLaw/adamant/actions/workflows/ci.yml)
+[![Interactive Lab](https://img.shields.io/badge/Live%20Lab-crypto.zxlab.bond-blueviolet.svg)](https://crypto.zxlab.bond)
 
-**Adamant** (`libadamant.a`) is a standalone, modular ISO C11 implementation of NIST Post-Quantum Cryptography (PQC) standards and stateful Hash-Based Signatures (HBS), built with **zero third-party cryptographic dependencies**. It targets both server/desktop integration and resource-constrained embedded / HSM environments.
+**Adamant** (`libadamant.a`) is a standalone, modular ISO C11 implementation of NIST Post-Quantum Cryptography (PQC) standards, stateful Hash-Based Signatures (HBS), and experimental lattice KEM prototypes, built with **zero third-party cryptographic dependencies**. It targets both server/desktop integration and resource-constrained embedded / HSM environments.
+
+> **Try it live in your browser:** Explore interactive Merkle/BDS visualizations, classical & PQC KAT test-vector generators (C11 `.h` byte-array, NIST `.rsp`, JSON), and side-channel/nonce-reuse labs at **[ZX Crypto Lab (crypto.zxlab.bond)](https://crypto.zxlab.bond)** (7 languages: EN / 中文 / 日本語 / 한국어 / FR / DE / ES).
 
 ---
 
@@ -19,7 +23,12 @@
 | **FN-DSA** | NIST FIPS 206 (Falcon) | `FN-DSA-512`, `1024` | Wire encoding, `HashToPoint`, Golomb-Rice codec, **exact L2 verify** *(KeyGen/Sign roadmap)* | [`pqc_fndsa.h`](include/pqc_fndsa.h) |
 | **LMS / HSS** | RFC 8554 / RFC 9858 / SP 800-208 | `H` up to `20` (override `25`), HSS `L = 2..8`, 4 hashes (`M24`/`M32`) | Full KeyGen / Sign / Verify + BDS + NVSRAM hook + FRNG reseed | [`pqc_hbs.h`](include/pqc_hbs.h) |
 | **XMSS / XMSS^MT** | RFC 8391 / NIST SP 800-208 | `H` up to `20` (single) / `60` (multi, `d = 2..12`), all 7 hashes | Full KeyGen / Sign / Verify + BDS + NVSRAM hook + FRNG reseed | [`pqc_hbs.h`](include/pqc_hbs.h) |
+| **Aigis-Enc** | PKC 2020 (Experimental) | `Aigis-Enc-512`, `768`, `1024` | Educational reference KeyGen / Encaps / Decaps + FO implicit rejection | [`pqc_aigis.h`](include/pqc_aigis.h) |
+| **LAC** | PKC 2020 (Experimental) | `LAC-128`, `256` (`q = 251`, ternary secrets) | Educational reference KeyGen / Encaps / Decaps + FO implicit rejection | [`pqc_lac.h`](include/pqc_lac.h) |
+| **SCloud+** | NGCC 2025 (Compact Demo) | `SCloud+-128`, `192` (`q = 4096`) | Educational compact prototype KeyGen / Encaps / Decaps *(non-spec sizes)* | [`pqc_scloudplus.h`](include/pqc_scloudplus.h) |
 | **Hashes / XOF** | FIPS 180-4 / FIPS 202 | `SHA-256`, `SHA-512`, `SHA3-256/512`, `SHAKE128/256` | Streaming & one-shot APIs | [`pqc_common.h`](include/pqc_common.h) |
+
+> **Experimental disclaimer:** `Aigis-Enc`, `LAC`, and `SCloud+` are educational/experimental reference implementations intended for algorithm exploration and prototyping. They are **not** finalized NGCC standards and are not wire-compatible with full specification parameter sets (e.g., full SCloud+ spec sizes are `L1 pk=6096B/ct=6160B`, `L3 11456B/12645B`, `L5 16296B/17925B`).
 
 ---
 
@@ -53,6 +62,9 @@ adamant/
 │   ├── pqc_mlkem.h                 # FIPS 203 ML-KEM-512 / 768 / 1024 API
 │   ├── pqc_mldsa.h                 # FIPS 204 ML-DSA-44 / 65 / 87 API
 │   ├── pqc_fndsa.h                 # FIPS 206 FN-DSA-512 / 1024 API
+│   ├── pqc_aigis.h                 # Experimental Aigis-Enc-512 / 768 / 1024 API
+│   ├── pqc_lac.h                   # Experimental LAC-128 / 256 API
+│   ├── pqc_scloudplus.h            # Experimental SCloud+-128 / 192 compact API
 │   ├── pqc_hbs.h                   # LMS / HSS / XMSS / XMSS^MT + BDS + persist + FRNG
 │   └── pqccore.h                   # Backward-compatible forwarding header
 ├── src/
@@ -60,6 +72,9 @@ adamant/
 │   ├── mlkem/                      # FIPS 203 ML-KEM
 │   ├── mldsa/                      # FIPS 204 ML-DSA
 │   ├── fndsa/                      # FIPS 206 FN-DSA
+│   ├── aigis/                      # Experimental Aigis-Enc
+│   ├── lac/                        # Experimental LAC
+│   ├── scloudplus/                 # Experimental SCloud+ compact demo
 │   └── hbs/                        # BDS, LM-OTS/LMS, XMSS/XMSS^MT, API, v2 persistence
 ├── tests/
 │   ├── test_pqccore.c              # Core hashes, ML-KEM, HBS, power-loss, FRNG & errors
@@ -67,7 +82,10 @@ adamant/
 │   ├── test_acvp_lms.c             # Official NIST ACVP-Server LMS verification (13 vectors)
 │   ├── acvp_lms_vectors.h          # Offline ACVP-Server LMS-keyGen-1.0 & sigVer-SP800-208
 │   ├── test_mldsa.c                # Standalone FIPS 204 ML-DSA-44 / 65 / 87 tests
-│   └── test_fndsa.c                # Standalone FIPS 206 FN-DSA-512 / 1024 tests
+│   ├── test_fndsa.c                # Standalone FIPS 206 FN-DSA-512 / 1024 tests
+│   ├── test_aigis.c                # Standalone Aigis-Enc-512 / 768 / 1024 tests
+│   ├── test_lac.c                  # Standalone LAC-128 / 256 tests
+│   └── test_scloudplus.c           # Standalone SCloud+-128 / 192 tests
 ├── examples/
 │   ├── demo_mlkem.c                # ML-KEM key exchange, FO implicit rejection & KAT demo
 │   ├── demo_hbs_bds.c              # LMS BDS speedup & XMSS^MT H=60 rollover demo
@@ -103,7 +121,7 @@ Select a profile via `-DPQC_PROFILE=<id>` or override individual toggles (`PQC_E
 # Build static library libadamant.a
 make
 
-# Build and run all 5 test suites (core, matrix, ACVP LMS, ML-DSA, FN-DSA)
+# Build and run all 8 test suites (core, matrix, ACVP LMS, ML-DSA, FN-DSA, Aigis, LAC, SCloud+)
 make test
 
 # Build and run all 3 standalone demos
@@ -199,7 +217,13 @@ free(ctx);
 
 - Full FIPS 206 `FN-DSA` NTRU KeyGen and FFT Gaussian sampler (`Sign`).
 - Additional official ACVP KAT suites for `ML-KEM`, `ML-DSA`, and `XMSS`.
-- GitHub Actions CI matrix (Linux GCC/Clang, macOS, Windows MinGW, CMake & Make).
+- Expand CI matrix to Windows MinGW and ARM64 cross-compilation.
+- Wire-compatible full-size `SCloud+` once NGCC standardization parameters finalize.
+
+## Related Links
+
+- **Live Interactive Lab & Vector Generator**: [https://crypto.zxlab.bond](https://crypto.zxlab.bond)
+- **中文实验室**: [https://crypto.zxlab.bond/zh/](https://crypto.zxlab.bond/zh/)
 
 ## License
 

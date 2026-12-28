@@ -23,6 +23,9 @@ SRCS := \
 	src/mldsa/mldsa_packing.c \
 	src/mldsa/mldsa.c \
 	src/fndsa/fndsa.c \
+	src/aigis/aigis.c \
+	src/lac/lac.c \
+	src/scloudplus/scloudplus.c \
 	src/hbs/bds.c \
 	src/hbs/lmots_lms.c \
 	src/hbs/xmss.c \
@@ -36,7 +39,10 @@ TEST_BINS := \
 	tests/test_hbs_matrix$(EXE) \
 	tests/test_acvp_lms$(EXE) \
 	tests/test_mldsa$(EXE) \
-	tests/test_fndsa$(EXE)
+	tests/test_fndsa$(EXE) \
+	tests/test_aigis$(EXE) \
+	tests/test_lac$(EXE) \
+	tests/test_scloudplus$(EXE)
 
 EXAMPLE_BINS := \
 	examples/demo_mlkem$(EXE) \
@@ -66,6 +72,15 @@ tests/test_mldsa$(EXE): tests/test_mldsa.c libadamant.a include/adamant.h
 tests/test_fndsa$(EXE): tests/test_fndsa.c libadamant.a include/adamant.h
 	$(CC) $(CFLAGS) $< libadamant.a $(LDFLAGS) -o $@
 
+tests/test_aigis$(EXE): tests/test_aigis.c libadamant.a include/adamant.h
+	$(CC) $(CFLAGS) $< libadamant.a $(LDFLAGS) -o $@
+
+tests/test_lac$(EXE): tests/test_lac.c libadamant.a include/adamant.h
+	$(CC) $(CFLAGS) $< libadamant.a $(LDFLAGS) -o $@
+
+tests/test_scloudplus$(EXE): tests/test_scloudplus.c libadamant.a include/adamant.h
+	$(CC) $(CFLAGS) $< libadamant.a $(LDFLAGS) -o $@
+
 examples/demo_mlkem$(EXE): examples/demo_mlkem.c libadamant.a include/adamant.h
 	$(CC) $(CFLAGS) $< libadamant.a $(LDFLAGS) -o $@
 
@@ -81,6 +96,9 @@ test: $(TEST_BINS)
 	./tests/test_acvp_lms$(EXE)
 	./tests/test_mldsa$(EXE)
 	./tests/test_fndsa$(EXE)
+	./tests/test_aigis$(EXE)
+	./tests/test_lac$(EXE)
+	./tests/test_scloudplus$(EXE)
 
 examples: $(EXAMPLE_BINS)
 
@@ -98,6 +116,9 @@ clean:
 	      tests/test_acvp_lms tests/test_acvp_lms.exe \
 	      tests/test_mldsa tests/test_mldsa.exe \
 	      tests/test_fndsa tests/test_fndsa.exe \
+	      tests/test_aigis tests/test_aigis.exe \
+	      tests/test_lac tests/test_lac.exe \
+	      tests/test_scloudplus tests/test_scloudplus.exe \
 	      examples/demo_mlkem examples/demo_mlkem.exe \
 	      examples/demo_hbs_bds examples/demo_hbs_bds.exe \
 	      examples/demo_hbs_nvsram_frng examples/demo_hbs_nvsram_frng.exe
