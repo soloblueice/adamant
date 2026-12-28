@@ -5,7 +5,7 @@
 [![Standard](https://img.shields.io/badge/C-ISO%20C11-blue.svg)](#build-test--run-demos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#features)
-[![CI](https://github.com/ZaixingLaw/adamant/actions/workflows/ci.yml/badge.svg)](https://github.com/ZaixingLaw/adamant/actions/workflows/ci.yml)
+[![CI](https://github.com/soloblueice/adamant/actions/workflows/ci.yml/badge.svg)](https://github.com/soloblueice/adamant/actions/workflows/ci.yml)
 [![Interactive Lab](https://img.shields.io/badge/Live%20Lab-crypto.zxlab.bond-blueviolet.svg)](https://crypto.zxlab.bond)
 
 **Adamant** (`libadamant.a`) is a standalone, modular ISO C11 implementation of NIST Post-Quantum Cryptography (PQC) standards, stateful Hash-Based Signatures (HBS), and experimental lattice KEM prototypes, built with **zero third-party cryptographic dependencies**. It targets both server/desktop integration and resource-constrained embedded / HSM environments.
