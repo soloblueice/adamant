@@ -15,6 +15,7 @@ tests/test_hbs_matrix
 tests/test_acvp_lms
 tests/test_mldsa
 tests/test_fndsa
+tests/test_slhdsa
 tests/test_aigis
 tests/test_lac
 tests/test_scloudplus

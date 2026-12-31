@@ -23,6 +23,7 @@ add_library(adamant STATIC
     src/mldsa/mldsa_packing.c
     src/mldsa/mldsa.c
     src/fndsa/fndsa.c
+    src/slhdsa/slhdsa.c
     src/aigis/aigis.c
     src/lac/lac.c
     src/scloudplus/scloudplus.c
@@ -51,7 +52,7 @@ endif()
 
 if(ADAMANT_BUILD_TESTS)
     enable_testing()
-    foreach(t test_pqccore test_hbs_matrix test_acvp_lms test_mldsa test_fndsa test_aigis test_lac test_scloudplus)
+    foreach(t test_pqccore test_hbs_matrix test_acvp_lms test_mldsa test_fndsa test_slhdsa test_aigis test_lac test_scloudplus)
         add_executable(${t} tests/${t}.c)
         target_link_libraries(${t} PRIVATE adamant)
         add_test(NAME ${t} COMMAND ${t})

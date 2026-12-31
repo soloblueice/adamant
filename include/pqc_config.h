@@ -53,6 +53,10 @@
 #define PQC_ENABLE_FNDSA 1      /**< FIPS 206 FN-DSA-512 / 1024 (requires PQC_ENABLE_FIPS202=1). */
 #endif
 
+#ifndef PQC_ENABLE_SLHDSA
+#define PQC_ENABLE_SLHDSA 1     /**< FIPS 205 SLH-DSA (all 12 SHAKE/SHA2 parameter sets). */
+#endif
+
 #ifndef PQC_ENABLE_AIGIS
 #define PQC_ENABLE_AIGIS 1      /**< Aigis-Enc (experimental Module-LWE KEM). */
 #endif

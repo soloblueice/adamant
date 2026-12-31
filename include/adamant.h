@@ -28,6 +28,10 @@
 #include "pqc_fndsa.h"
 #endif
 
+#if PQC_ENABLE_SLHDSA
+#include "pqc_slhdsa.h"
+#endif
+
 #if PQC_ENABLE_AIGIS
 #include "pqc_aigis.h"
 #endif

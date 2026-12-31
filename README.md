@@ -20,6 +20,7 @@
 |---|---|---|---|---|
 | **ML-KEM** | NIST FIPS 203 | `ML-KEM-512`, `768`, `1024` | KeyGen / Encaps / Decaps + FO implicit rejection + KAT + trace | [`pqc_mlkem.h`](include/pqc_mlkem.h) |
 | **ML-DSA** | NIST FIPS 204 | `ML-DSA-44`, `65`, `87` | KeyGen / Sign (hedged & det.) / Verify + pure context `ctx` | [`pqc_mldsa.h`](include/pqc_mldsa.h) |
+| **SLH-DSA** | NIST FIPS 205 | All 12 sets (`SHAKE` / `SHA2` × `128/192/256` × `s/f`) | Full KeyGen / Sign (hedged & det.) / Verify + pure context `ctx` | [`pqc_slhdsa.h`](include/pqc_slhdsa.h) |
 | **FN-DSA** | NIST FIPS 206 (Falcon) | `FN-DSA-512`, `1024` | Wire encoding, `HashToPoint`, Golomb-Rice codec, **exact L2 verify** *(KeyGen/Sign roadmap)* | [`pqc_fndsa.h`](include/pqc_fndsa.h) |
 | **LMS / HSS** | RFC 8554 / RFC 9858 / SP 800-208 | `H` up to `20` (override `25`), HSS `L = 2..8`, 4 hashes (`M24`/`M32`) | Full KeyGen / Sign / Verify + BDS + NVSRAM hook + FRNG reseed | [`pqc_hbs.h`](include/pqc_hbs.h) |
 | **XMSS / XMSS^MT** | RFC 8391 / NIST SP 800-208 | `H` up to `20` (single) / `60` (multi, `d = 2..12`), all 7 hashes | Full KeyGen / Sign / Verify + BDS + NVSRAM hook + FRNG reseed | [`pqc_hbs.h`](include/pqc_hbs.h) |
@@ -43,10 +44,12 @@
   - **Write-ahead NVSRAM/Flash persistence hook** (NIST SP 800-208 Section 6.2): serializes updated `q`, per-layer seeds, and full multi-layer BDS state with a trailing 32-byte SHA-256 integrity tag *strictly before* releasing each OTS signature; fails closed and zeroizes `sig` on write error.
   - **Optional independent FRNG/TRNG subtree reseeding** (`PQC_HBS_RESEED_FRESH`): rotates to a fresh independent seed (and tree ID `I` for HSS) on every subtree rollover while staying 100% compatible with standard RFC 8554 / RFC 8391 verification.
 - **Granular Error Reporting** — 28 categorized `PQC_ERR_*` status codes with `pqc_strerror(int err)`.
-- **Verified Against Official Standards**:
-  - NIST FIPS 180-4 & FIPS 202 vectors
-  - Cross-verified ML-KEM-768 / 1024 against Go's standard `crypto/mlkem`
-  - **13 offline official NIST `ACVP-Server` LMS vectors** (`LMS-keyGen-1.0` + `LMS-sigVer-SP800-208`)
+- **Verified Against Official NIST `ACVP-Server` (`2,786 / 2,786` vectors, `0` failures)**:
+  - `ML-KEM-keyGen-FIPS203`: **75 / 75** · `ML-KEM-encapDecap-FIPS203`: **135 / 135** (encap/decap/ekCheck)
+  - `ML-DSA-keyGen-FIPS204`: **75 / 75** · `sigGen` (ext/pure): **90 / 90** · `sigVer` (ext/pure): **45 / 45**
+  - `SLH-DSA-keyGen-FIPS205` (all 12 sets): **66 / 66** · `sigVer` (ext/pure, all 12 sets): **168 / 168** · `sigGen` (sampled): **36 / 36**
+  - `SHA2-256`: **512 / 512** · `SHA2-512`: **1,024 / 1,024** · `SHA3-256`: **151 / 151** · `SHA3-512`: **86 / 86** · `SHAKE-128`: **269 / 269** · `SHAKE-256`: **41 / 41** (byte-aligned AFT/VOT)
+  - `LMS-keyGen-1.0` + `LMS-sigVer-SP800-208` (offline C test): **13 / 13**
 
 ---
 
@@ -61,6 +64,7 @@ adamant/
 │   ├── pqc_common.h                # Error codes, pqc_strerror, zeroize, CSPRNG, hashes
 │   ├── pqc_mlkem.h                 # FIPS 203 ML-KEM-512 / 768 / 1024 API
 │   ├── pqc_mldsa.h                 # FIPS 204 ML-DSA-44 / 65 / 87 API
+│   ├── pqc_slhdsa.h                # FIPS 205 SLH-DSA (all 12 SHAKE/SHA2 sets) API
 │   ├── pqc_fndsa.h                 # FIPS 206 FN-DSA-512 / 1024 API
 │   ├── pqc_aigis.h                 # Experimental Aigis-Enc-512 / 768 / 1024 API
 │   ├── pqc_lac.h                   # Experimental LAC-128 / 256 API
@@ -71,6 +75,7 @@ adamant/
 │   ├── common/                     # zeroize, randombytes, sha256, sha512, fips202
 │   ├── mlkem/                      # FIPS 203 ML-KEM
 │   ├── mldsa/                      # FIPS 204 ML-DSA
+│   ├── slhdsa/                     # FIPS 205 SLH-DSA (all 12 SHAKE/SHA2 sets)
 │   ├── fndsa/                      # FIPS 206 FN-DSA
 │   ├── aigis/                      # Experimental Aigis-Enc
 │   ├── lac/                        # Experimental LAC
@@ -82,6 +87,7 @@ adamant/
 │   ├── test_acvp_lms.c             # Official NIST ACVP-Server LMS verification (13 vectors)
 │   ├── acvp_lms_vectors.h          # Offline ACVP-Server LMS-keyGen-1.0 & sigVer-SP800-208
 │   ├── test_mldsa.c                # Standalone FIPS 204 ML-DSA-44 / 65 / 87 tests
+│   ├── test_slhdsa.c               # Standalone FIPS 205 SLH-DSA tests
 │   ├── test_fndsa.c                # Standalone FIPS 206 FN-DSA-512 / 1024 tests
 │   ├── test_aigis.c                # Standalone Aigis-Enc-512 / 768 / 1024 tests
 │   ├── test_lac.c                  # Standalone LAC-128 / 256 tests
@@ -121,7 +127,7 @@ Select a profile via `-DPQC_PROFILE=<id>` or override individual toggles (`PQC_E
 # Build static library libadamant.a
 make
 
-# Build and run all 8 test suites (core, matrix, ACVP LMS, ML-DSA, FN-DSA, Aigis, LAC, SCloud+)
+# Build and run all 9 test suites (core, matrix, ACVP LMS, ML-DSA, SLH-DSA, FN-DSA, Aigis, LAC, SCloud+)
 make test
 
 # Build and run all 3 standalone demos
